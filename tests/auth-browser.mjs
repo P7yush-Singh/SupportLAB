@@ -18,13 +18,19 @@ try{
  const cookie=(await context.cookies()).find(c=>c.name==='supportlab_session');assert.ok(cookie?.httpOnly);assert.ok(cookie?.secure);assert.equal(cookie.sameSite,'Lax');
  await page.goto(base+'/learn/dns-dhcp');await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('button',{name:'Saved',exact:true}).waitFor();
  await page.getByRole('button',{name:'Mark topic complete'}).click();await page.getByRole('button',{name:'Completed · Undo'}).waitFor();
+ const mission='INC-1001';
+ async function action(data){const response=await context.request.post(base+'/api/progress',{headers:{Origin:base},data});assert.equal(response.status(),200);return (await response.json()).progress}
+ await action({type:'mission-start',mission});
+ const events=[{kind:'contact',value:'scope'},{kind:'contact',value:'permission'},{kind:'command',value:'ipconfig /all'},{kind:'command',value:'ping 192.0.2.1'},{kind:'command',value:'ipconfig /renew'},{kind:'command',value:'ping 192.0.2.1'},{kind:'control',value:'portal-test'},{kind:'close',type:'Incident',priority:'P3 - Medium',resolution:'resolve',team:'Service Desk',notes:{symptom:'One user cannot access office portals.',diagnosis:'APIPA and invalid DHCP lease observed.',action:'Renewed DHCP lease after consent.',verification:'Gateway ping and portal test succeeded.'}}];
+ let stored;for(const event of events)stored=await action({type:'mission-event',mission,event});
+ assert.equal(stored.career.best[mission].xp,100);
  await page.goto(base+'/progress');await page.getByRole('heading',{name:'1 of 10 starter topics'}).waitFor();
  await signout();assert.equal((await context.cookies()).some(c=>c.name==='supportlab_session'),false);
- await signup('Learner B',emailB);await page.goto(base+'/progress');await page.getByRole('heading',{name:'0 of 10 starter topics'}).waitFor();await signout();
- await signin(emailA);await page.goto(base+'/learn/dns-dhcp');await page.getByRole('button',{name:'Saved',exact:true}).waitFor();await page.getByRole('button',{name:'Completed · Undo'}).waitFor();
+ await signup('Learner B',emailB);assert.deepEqual((await (await context.request.get(base+'/api/auth/session')).json()).progress.career.best,{});await page.goto(base+'/progress');await page.getByRole('heading',{name:'0 of 10 starter topics'}).waitFor();await signout();
+ await signin(emailA);assert.equal((await (await context.request.get(base+'/api/auth/session')).json()).progress.career.best['INC-1001'].xp,100);await page.goto(base+'/learn/dns-dhcp');await page.getByRole('button',{name:'Saved',exact:true}).waitFor();await page.getByRole('button',{name:'Completed · Undo'}).waitFor();
  const denied=await context.request.post(base+'/api/progress',{headers:{Origin:'https://not-supportlab.example'},data:{type:'reset'}});assert.equal(denied.status(),403);
  await mongoose.connect(uri,{dbName});
- const user=await mongoose.connection.db.collection('users').findOne({email:emailA});assert.ok(user.passwordHash.startsWith('$2'));assert.notEqual(user.passwordHash,password);assert.deepEqual(user.progress.completed,['dns-dhcp']);
+ const user=await mongoose.connection.db.collection('users').findOne({email:emailA});assert.ok(user.passwordHash.startsWith('$2'));assert.notEqual(user.passwordHash,password);assert.deepEqual(user.progress.completed,['dns-dhcp']);assert.equal(user.progress.career.best['INC-1001'].xp,100);
  const storedSession=await mongoose.connection.db.collection('sessions').findOne({userId:user._id});assert.ok(storedSession.tokenHash.length===64);assert.notEqual(storedSession.tokenHash,cookie.value);
  await signout();assert.equal(await mongoose.connection.db.collection('sessions').countDocuments({userId:user._id}),0);
  const invalid=await context.request.post(base+'/api/auth/signin',{headers:{Origin:base},data:{email:emailA,password:'not-the-password'}});assert.equal(invalid.status(),401);

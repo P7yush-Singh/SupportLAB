@@ -1,2 +1,2 @@
-import Dashboard from '../components/dashboard';
-export default function Page(){return <Dashboard/>}
+import CareerDashboard from '../components/career-dashboard';
+export default function Page(){return <CareerDashboard/>}
