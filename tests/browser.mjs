@@ -3,7 +3,7 @@ import serverChromium from '@sparticuz/chromium';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 await mkdir('test-results',{recursive:true});
-const browser=await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH||await serverChromium.executablePath(),args:serverChromium.args});
+const browser=await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH||await serverChromium.executablePath(),args:serverChromium.args.filter(a=>a!=='--disable-web-security')});
 const page=await browser.newPage({viewport:{width:1440,height:960}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const base=process.env.TEST_URL||'http://127.0.0.1:3000';

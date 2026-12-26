@@ -1,0 +1,17 @@
+'use client';
+import Link from 'next/link';
+import {useProgress} from './provider';
+import {getTopic,topics} from '../lib/topics.js';
+import {questions,scenarios,tickets,interviewQuestions,terminalCommands} from '../lib/lab-data.js';
+import {ArrowRight,CheckCircle2,Target,Terminal,ClipboardCheck} from 'lucide-react';
+export function analytics(state){
+ const quiz=state.attempts.filter(a=>a.type==='quiz'),latest=new Map(quiz.map(a=>[a.target,a]));
+ const correct=quiz.reduce((n,a)=>n+a.score,0),weak=topics.map(t=>{const reviews=quiz.filter(a=>a.topic===t.slug);return {topic:t,attempts:reviews.length,correct:reviews.reduce((n,a)=>n+a.score,0)}}).filter(x=>x.attempts>0).sort((a,b)=>a.correct/a.attempts-b.correct/b.attempts);
+ const score=type=>state.attempts.filter(a=>a.type===type);
+ return {quiz,latest,correct,accuracy:quiz.length?Math.round(correct/quiz.length*100):null,weak,scenarios:score('scenario'),tickets:score('ticket'),interviews:score('interview')};
+}
+export default function Analytics(){
+ const {state}=useProgress(),a=analytics(state);
+ const counts=[['Quiz answers',a.quiz.length+' / '+questions.length+' bank',a.accuracy===null?'No answers yet':a.accuracy+'% accuracy',ClipboardCheck],['Scenario attempts',a.scenarios.length+'',new Set(a.scenarios.map(x=>x.target)).size+' of '+scenarios.length+' explored',Target],['Ticket attempts',a.tickets.length+'',new Set(a.tickets.map(x=>x.target)).size+' of '+tickets.length+' explored',CheckCircle2],['Commands explored',state.commands.length+' / '+terminalCommands.length,'Safe simulation',Terminal]];
+ return <><section className="stats-grid">{counts.map(([name,value,desc,Icon])=><div className="stat-card analytics-card" key={name}><span className="category-icon blue"><Icon size={20}/></span><div><p>{name}</p><strong>{value}</strong><p>{desc}</p></div></div>)}</section><section className="panel lab-card"><div className="section-heading"><div><h2>Topic performance</h2><p>Measured from recorded quiz answers only. Retakes count in accuracy.</p></div><Link href="/practice" className="text-link">Practice <ArrowRight size={16}/></Link></div>{a.weak.length?a.weak.map(r=><div key={r.topic.slug} className="analytics-row"><Link href={'/learn/'+r.topic.slug}>{r.topic.title}</Link><div className="progress-track"><span style={{width:r.correct/r.attempts*100+'%'}}/></div><span>{r.correct}/{r.attempts}</span></div>):<p className="muted">Complete a practice question to see topic-level accuracy.</p>}{a.weak.some(x=>x.correct<x.attempts)&&<div className="callout"><p><strong>Suggested revision:</strong> {a.weak[0].topic.title}. Review the lesson and answer missed questions again.</p></div>}</section><section className="panel"><h2>Recent practice activity</h2><p className="muted">Interview responses are self-reviewed, not graded by AI. Lab scores reflect selected decisions.</p>{state.attempts.length?state.attempts.slice(-10).reverse().map(a=><div className="activity-row" key={a.id}><CheckCircle2 size={17}/><span>{a.type==='quiz'?questions.find(q=>q.id===a.target)?.prompt:a.type==='scenario'?scenarios.find(s=>s.id===a.target)?.title:a.type==='ticket'?tickets.find(t=>t.id===a.target)?.title:interviewQuestions.find(q=>q.id===a.target)?.question||getTopic(a.topic)?.title}<small className="activity-sub">{a.type} · {new Date(a.ts).toLocaleDateString()}</small></span><strong>{a.score}/{a.total}</strong></div>):<p className="muted">No recorded attempts yet.</p>}</section></>
+}

@@ -24,7 +24,7 @@ test('local state bookmarks, completion, history and theme survive JSON round tr
  assert.deepEqual(reduceProgress(state,{type:'reset'}),{...initialState,theme:'dark'});
 });
 test('unknown and malformed local values are sanitized',()=>{
- assert.deepEqual(normalizeState({completed:['dns-dhcp','dns-dhcp','unknown'],bookmarks:123,recent:['windows-diagnostics'],theme:'bad'}),{completed:['dns-dhcp'],bookmarks:[],recent:['windows-diagnostics'],theme:'light'});
+ assert.deepEqual(normalizeState({completed:['dns-dhcp','dns-dhcp','unknown'],bookmarks:123,recent:['windows-diagnostics'],theme:'bad'}),{completed:['dns-dhcp'],bookmarks:[],recent:['windows-diagnostics'],theme:'light',attempts:[],commands:[]});
  assert.equal(reduceProgress(initialState,{type:'visit',slug:'unknown'}),initialState);
  assert.equal(getTopic('bad'),undefined);
 });
